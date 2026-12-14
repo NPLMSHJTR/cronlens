@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>cronlens — 把 cron 表达式读成人话</title>
+<meta name="description" content="零依赖的 cron 表达式工具：中英文人话解释、按时区推算接下来 N 次触发、导出到 systemd / GitHub Actions / Kubernetes。">
+<meta name="theme-color" content="#0b0d10">
+<meta name="author" content="NPLMSHJTR">
+<meta property="og:type" content="website">
+<meta property="og:title" content="cronlens — 把 cron 表达式读成人话">
+<meta property="og:description" content="实时解释、按区推算、一键导出。零依赖，纯前端。">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="assets/app.css">
+</head>
+<body>
+
+<a class="skip" href="#console">跳到输入框</a>
+
+<header class="topbar">
+  <a class="brand" href="./">
+    <svg class="brand-mark" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <circle cx="12" cy="12" r="8.2" stroke="currentColor" stroke-width="1.5"/>
+      <path d="M12 7.4V12l3.2 2.1" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+      <path d="M12 1.4v2M12 20.6v2M1.4 12h2M20.6 12h2" stroke="currentColor" stroke-width="1.1" stroke-linecap="round" opacity=".45"/>
+    </svg>
+    <span>cron<b>lens</b></span>
+  </a>
+
+  <nav class="nav">
+    <a href="#reference">参考</a>
+    <a href="#exports">导出</a>
+    <a href="https://github.com/NPLMSHJTR/cronlens" class="nav-git">
+      <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" fill="currentColor">
+        <path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.4 7.4 0 0 1 2-.27c.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/>
+      </svg>
+      GitHub
+    </a>
+  </nav>
+</header>
+
+<main>
+  <!-- ------------------------------------------------------------- console -->
+  <section class="console" id="console">
+    <div class="wrap">
+      <p class="eyebrow">零依赖 · 实时解析 · 支持时区</p>
+      <h1>把 cron 表达式<br><em>读成人话</em></h1>
+      <p class="lede">
+        输进去，立刻看到它会怎么跑、下次什么时候跑。改一个数字，解释和预测一起变。
+        <span class="muted">不联网、不上传，全部在你浏览器里算。</span>
+      </p>
+
+      <div class="expr-card">
+        <div class="expr-row">
+          <span class="prompt" aria-hidden="true">cron</span>
+          <div class="expr-wrap">
+            <div class="hl" id="hl" aria-hidden="true"></div>
+            <input
+              id="expr"
+              type="text"
+              spellcheck="false"
+              autocomplete="off"
+              autocapitalize="off"
+              aria-label="cron 表达式"
+              value="0 9 * * 1-5">
+          </div>
+          <button class="btn btn-sm" id="btn-copy-expr" type="button" title="复制表达式">复制</button>
+        </div>
+
+        <div class="field-legend" id="legend">
+          <span>分钟 0-59</span>
+          <span>小时 0-23</span>
+          <span>日 1-31</span>
+          <span>月 1-12</span>
+          <span>周 0-6/7</span>
+        </div>
+
+        <div class="verdict" id="verdict">
+          <p class="zh" id="desc-zh">—</p>
+          <p class="en" id="desc-en"></p>
+          <p class="err" id="err" hidden></p>
+        </div>
+      </div>
+
+      <div class="presets" id="presets" role="group" aria-label="常用示例"></div>
+    </div>
+  </section>
+
+  <!-- ---------------------------------------------------------------- panes -->
+  <section class="panes">
+    <div class="wrap panes-grid">
+      <div class="pane">
+        <div class="pane-head">
+          <h2>接下来 8 次</h2>
+          <label class="zone">
+            <span>时区</span>
+            <select id="zone" aria-label="时区"></select>
+          </label>
+        </div>
+        <ol class="runs" id="runs"></ol>
+        <p class="pane-foot" id="runs-note"></p>
+      </div>
+
+      <div class="pane">
+        <div class="pane-head">
+          <h2>一周热度</h2>
+          <span class="pane-hint">每格 = 1 小时</span>
+        </div>
+        <div class="heat" id="heat" aria-hidden="true"></div>
+        <div class="heat-axis" id="heat-axis"></div>
+        <p class="pane-foot">颜色越亮，这个小时内触发的分钟数越多。</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- -------------------------------------------------------------- exports -->
+  <section class="exports" id="exports">
+    <div class="wrap">
+      <div class="pane-head">
+        <h2>复制到别处</h2>
+        <span class="pane-hint">同一份表达式，四种写法</span>
+      </div>
+
+      <div class="tabs" role="tablist" id="tabs"></div>
+
+      <div class="code">
+        <button class="btn btn-sm copy-float" id="btn-copy-export" type="button">复制</button>
+        <pre id="export-pre"><code>—</code></pre>
+      </div>
+      <p class="export-note" id="export-note"></p>
+    </div>
+  </section>
+
+  <!-- ------------------------------------------------------------ reference -->
+  <section class="ref" id="reference">
+    <div class="wrap">
+      <div class="pane-head">
+        <h2>记不住的五件事</h2>
+        <span class="pane-hint">这些坑，文档里通常写得很含糊</span>
+      </div>
+
+      <div class="ref-grid">
+        <article>
+          <h3><span class="n">01</span>日与星期是「或」，不是「与」</h3>
+          <p>
+            <code>0 0 13 * 5</code> 表示每月 13 日<strong>或</strong>每周五，而不是两者都满足。
+            只有当两个字段都写着 <code>*</code> 开头时，才改成「且」。这是 Vixie cron 的历史行为，多数系统都照抄了它。
+          </p>
+        </article>
+        <article>
+          <h3><span class="n">02</span><code>5/10</code> 不是「每 10 个里的第 5 个」</h3>
+          <p>
+            它等价于 <code>5-59/10</code>：从 5 开始，每 10 个取一个，得到 5、15、25、35、45、55。
+            省略起点时默认从字段最小值开始。
+          </p>
+        </article>
+        <article>
+          <h3><span class="n">03</span>星期日的 0 和 7 是同一个</h3>
+          <p>
+            <code>0</code> 和 <code>7</code> 都表示周日，写 <code>0,7</code> 不会触发两次。
+            本工具会把它归一化成 <code>0</code>。
+          </p>
+        </article>
+        <article>
+          <h3><span class="n">04</span>没有秒，也没有年份</h3>
+          <p>
+            标准 crontab 只有 5 个字段。要秒级精度得用 systemd timer、Quartz 或应用内的调度器；
+            在这里多写两个字段会直接报错，而不是被悄悄忽略。
+          </p>
+        </article>
+        <article>
+          <h3><span class="n">05</span>时区决定一切</h3>
+          <p>
+            crontab 用的是服务器本地时区，GitHub Actions 固定 UTC，Kubernetes 1.27 起可以指定 <code>timeZone</code>。
+            夏令时切换当天，被跳过的时间不会补跑，重复的时间会跑两次——上面那张预测表如实反映这些行为。
+          </p>
+        </article>
+      </div>
+
+      <div class="api">
+        <h3>当成库用</h3>
+        <pre><code>npm i github:NPLMSHJTR/cronlens
+
+import { describe, nextRuns } from "cronlens";
+
+describe("0 9 * * 1-5").zh;   // "每周一至周五 09:00"
+nextRuns("0 9 * * 1-5", { count: 3, zone: "Asia/Shanghai" });
+// [ 2026-01-05T01:00:00.000Z, ... ]</code></pre>
+        <p class="api-note">
+          纯 ESM，零依赖，Node 18+ 与浏览器通用。也可以直接用命令行：
+          <code>npx github:NPLMSHJTR/cronlens "*/5 * * * *"</code>
+        </p>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="footer">
+  <div class="wrap footer-inner">
+    <span>cronlens · MIT · 2026</span>
+    <span class="muted">解析遵循 Vixie cron；时区换算依赖浏览器的 Intl 数据。</span>
+  </div>
+</footer>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script type="module" src="assets/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,49 @@
+{
+  "name": "cronlens",
+  "version": "1.0.0",
+  "description": "Read cron expressions like a human: parse, explain (zh/en), project the next runs in any time zone, and export to systemd, GitHub Actions or Kubernetes. Zero dependencies.",
+  "type": "module",
+  "main": "./src/cronlens.mjs",
+  "exports": {
+    ".": "./src/cronlens.mjs",
+    "./package.json": "./package.json"
+  },
+  "bin": {
+    "cronlens": "./bin/cronlens.mjs"
+  },
+  "files": [
+    "src",
+    "bin",
+    "docs",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "test": "node --test test/cronlens.test.mjs"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "keywords": [
+    "cron",
+    "crontab",
+    "cron-expression",
+    "scheduler",
+    "systemd",
+    "github-actions",
+    "kubernetes",
+    "timezone",
+    "cli",
+    "zero-dependencies"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/NPLMSHJTR/cronlens.git"
+  },
+  "homepage": "https://nplmshjtr.github.io/cronlens/",
+  "bugs": {
+    "url": "https://github.com/NPLMSHJTR/cronlens/issues"
+  },
+  "author": "NPLMSHJTR",
+  "license": "MIT"
+}

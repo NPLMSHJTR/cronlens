@@ -29,6 +29,7 @@ const els = {
   tabs: $("tabs"),
   pre: document.querySelector("#export-pre code"),
   note: $("export-note"),
+  heatNote: $("heat-note"),
   copyExpr: $("btn-copy-expr"),
   copyExport: $("btn-copy-export"),
   toast: $("toast")
@@ -280,6 +281,13 @@ function renderHeat(expr) {
     }
   } catch (err) {
     max = 0;
+  }
+
+  const total = grid.reduce((sum, row) => sum + row.reduce((a, b) => a + b, 0), 0);
+  if (els.heatNote) {
+    els.heatNote.textContent = total
+      ? "颜色越亮，这个小时内触发的分钟数越多。"
+      : "未来 7 天不会触发——空表不代表出错，换个表达式再看看。";
   }
 
   for (let r = 0; r < heatCells.length; r++) {
